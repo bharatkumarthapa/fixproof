@@ -1,0 +1,17 @@
+node_modules/
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Local diagnostic exports
+/network.json
+/disk.json
+/memory.json
+*.fixproof.json
+
+# Local handoff notes
+/AGENTS.md
+/START-HERE.md
