@@ -41,3 +41,11 @@ jobs:
       - name: Check Linux memory on the runner
         if: runner.os == 'Linux'
         run: node diagnostics/cli.js memory
+
+      - name: Install locked browser test tools
+        if: runner.os == 'Linux'
+        run: npm ci --prefix ci --ignore-scripts --no-audit --no-fund
+
+      - name: Test privacy controls and reports in Chrome
+        if: runner.os == 'Linux'
+        run: node ci/browser.cjs

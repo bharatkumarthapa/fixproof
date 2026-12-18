@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Speed test · FixProof</title>
+  <link rel="stylesheet" href="/network.css">
+  <script type="module" src="/header.js"></script><link rel="stylesheet" href="/speed.css"><script type="module" src="/speed-view.js"></script>
+<link rel="stylesheet" href="/type-size.css"><script type="module" src="/type-size.js"></script><link rel="stylesheet" href="/footer.css"></head>
+<body>
+<a class="skip" href="#main">Skip to test</a>
+<header><div class="wrap bar">
+  <a class="brand" href="/" aria-label="FixProof home"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9"/><path d="M10 26V10h16M10 18h7m0 5 4 4 8-10" fill="none" stroke="var(--paper)" stroke-width="3.3"/></svg>FixProof</a>
+  <nav aria-label="Workspace">
+    <a href="/">Diagnostics</a>
+    <a href="/speed/" aria-current="page">Speed test</a>
+    <a href="/#reports" id="history">Reports</a>
+    <a href="/guides/">Sample guides</a>
+  </nav>
+  <div class="tools"><span class="device"><i data-icon="screen"></i>This computer</span><details class="text-menu">
+    <summary aria-label="Text size" title="Text size">Aa</summary>
+    <text-size></text-size>
+  </details><button id="theme" aria-label="Switch theme"></button></div>
+</div></header>
+<main class="wrap" id="main">
+  <div class="headline"><div><h1>Internet speed test</h1>
+    <p>Measure download and upload speeds between this browser and Cloudflare.</p></div></div>
+  <div class="speed-area">
+    <section class="card speed-panel">
+      <h2>Estimated transfer speeds</h2>
+      <div class="speed-pair">
+        <section><h2><span aria-hidden="true">↓</span> Download</h2>
+          <strong id="download">—</strong> Mbps
+          <p id="download-samples">Waiting for samples</p></section>
+        <section><h2><span aria-hidden="true">↑</span> Upload</h2>
+          <strong id="upload">—</strong> Mbps
+          <p id="upload-samples">Waiting for samples</p></section>
+      </div>
+      <p id="phase" role="status">Ready when you are</p>
+      <progress id="progress" max="7" value="0" aria-label="Completed transfers"></progress>
+      <details><summary>How the test works</summary>
+        <p>After a 100 kB warm-up, FixProof downloads three 2 MB samples and uploads three 1.3 MB samples. The middle speed in each set is your result.</p>
+        <p>Upload estimates use the requested byte count. The server does not independently confirm that count. Each timing includes the request and response. Small transfers can underestimate fast connections. Pause other traffic for a more useful comparison.</p>
+      </details>
+    </section>
+    <section class="card speed-panel">
+      <h2>Before you start</h2>
+      <p>Each run uses 10 MB of test data plus network overhead. Cloudflare will see your public IP and connection details.</p>
+      <p>Uploads contain random bytes generated in this tab. No files or diagnostic reports are sent.</p>
+      <label><input type="checkbox" id="consent" autocomplete="off">I agree to this transfer with Cloudflare.</label>
+      <button id="start" class="primary" disabled>Start speed test</button>
+      <button id="stop" hidden>Stop test</button>
+    </section>
+  </div>
+  <section id="results" class="card speed-panel" hidden>
+    <div class="line"><h2>Recent tests</h2><button id="export">Export JSON</button></div>
+    <table><thead><tr><th>Local time</th><th>Download</th><th>Upload</th></tr></thead><tbody id="history-body"></tbody></table>
+    <p>Only the last two completed tests stay in this tab. Reloading clears them.</p>
+    <button id="clear-speed">Clear results</button>
+  </section>
+</main>
+<!--project-footer-->
+</body></html>
