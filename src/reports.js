@@ -1,19 +1,34 @@
 const checks = new Map([
-  ['addresses', {
-    title: 'Network addresses', fields: ['IPv4 addresses', 'IPv6 addresses'],
-    note: 'Counts include virtual and link-local addresses. They cannot confirm internet access.',
-    action: 'Check the intended adapter in network settings. If disconnected, reconnect to a trusted network and retry the original task.'
-  }],
-  ['disk', {
-    title: 'Disk space', fields: ['Available space', 'Filesystem available'],
-    note: 'Under 10% available is a prompt to review capacity. The current folder determines which filesystem is measured.',
-    action: 'Compare free space with the task requirements. Review storage settings and back up files before moving anything.'
-  }],
-  ['memory', {
-    title: 'Linux memory', fields: ['Available RAM', 'Memory available'],
-    note: 'Under 10% available prompts review. Linux includes reclaimable memory. Container limits may differ.',
-    action: 'Review the system monitor. Save work before closing unused apps, then retry the task.'
-  }]
+  [
+    'addresses',
+    {
+      title: 'Network addresses',
+      fields: ['IPv4 addresses', 'IPv6 addresses'],
+      note: 'Counts include virtual and link-local addresses. They cannot confirm internet access.',
+      action:
+        'Check the intended adapter in network settings. If disconnected, reconnect to a trusted network and retry the original task.',
+    },
+  ],
+  [
+    'disk',
+    {
+      title: 'Disk space',
+      fields: ['Available space', 'Filesystem available'],
+      note: 'Under 10% available is a prompt to review capacity. The current folder determines which filesystem is measured.',
+      action:
+        'Compare free space with the task requirements. Review storage settings and back up files before moving anything.',
+    },
+  ],
+  [
+    'memory',
+    {
+      title: 'Linux memory',
+      fields: ['Available RAM', 'Memory available'],
+      note: 'Under 10% available prompts review. Linux includes reclaimable memory. Container limits may differ.',
+      action:
+        'Review the system monitor. Save work before closing unused apps, then retry the task.',
+    },
+  ],
 ]);
 
 function requireValid(condition) {
@@ -26,6 +41,10 @@ function measurement(record, name) {
   const time = new Date(record.time);
   requireValid(time.toISOString() === record.time);
   const data = record.evidence;
+  if (record.status === 'unavailable') {
+    requireValid(data === null);
+    return { time, unavailable: true };
+  }
   const network = name === 'addresses';
   const values = network ? [data.ipv4, data.ipv6] : [data.availableMiB, data.availablePercent];
   const [a, b] = values;
@@ -45,7 +64,7 @@ export function readReport(text) {
   requireValid(check);
   const before = measurement(data.before, name);
   const after = 'after' in data ? measurement(data.after, name) : null;
-  if (after) requireValid(after.time >= before.time);
+  if (after) requireValid(!before.unavailable && after.time >= before.time);
   return { ...check, before, after, units: name === 'addresses' ? ['', ''] : [' MiB', '%'] };
 }
 
@@ -73,30 +92,55 @@ function show(root, report) {
   }
   const current = after || before;
   add(root, 'h3', title);
-  add(root, 'p', [before, after].filter(Boolean).map(r => r.time.toLocaleString()).join(' → '));
-  const table = add(root, 'table', '');
-  const header = table.insertRow();
-  for (const label of after ? ['Measure', 'Before', 'After', 'Change'] : ['Measure', 'Reading']) {
-    add(header, 'th', label).scope = 'col';
-  }
-  fields.forEach((label, i) => {
-    const row = table.insertRow();
-    add(row, 'th', label).scope = 'row';
-    add(row, 'td', before.values[i] + units[i]);
-    if (after) {
-      add(row, 'td', after.values[i] + units[i]);
-      const diff = Number((after.values[i] - before.values[i]).toFixed(1));
-      add(row, 'td', (diff > 0 ? '+' : '') + diff + (units[i] === '%' ? ' pp' : units[i]));
+  add(
+    root,
+    'p',
+    [before, after]
+      .filter(Boolean)
+      .map((r) => r.time.toLocaleString())
+      .join(' → '),
+  );
+  if (before.unavailable || after?.unavailable) {
+    add(root, 'h3', 'Measurement unavailable');
+    add(
+      root,
+      'p',
+      title === 'Linux memory'
+        ? 'This measurement requires Linux with readable memory statistics. No comparison is possible.'
+        : 'The operating system could not provide this reading. No comparison is possible.',
+    );
+  } else {
+    const table = add(root, 'table', '');
+    const header = table.insertRow();
+    for (const label of after ? ['Measure', 'Before', 'After', 'Change'] : ['Measure', 'Reading']) {
+      add(header, 'th', label).scope = 'col';
     }
-  });
-  if (after && units[1]) add(root, 'small', 'pp = percentage points');
-  const verdict = current.review ? 'Review recommended' :
-    after && before.review ? 'Review condition cleared' : 'No review threshold triggered';
-  add(root, 'h3', verdict);
-  add(root, 'p', note);
-  add(root, 'h3', 'What to try next');
-  add(root, 'p', action);
-  add(root, 'p', 'Imported evidence is unsigned. Confirm the source and repeat the original task before calling it fixed.');
+    fields.forEach((label, i) => {
+      const row = table.insertRow();
+      add(row, 'th', label).scope = 'row';
+      add(row, 'td', before.values[i] + units[i]);
+      if (after) {
+        add(row, 'td', after.values[i] + units[i]);
+        const diff = Number((after.values[i] - before.values[i]).toFixed(1));
+        add(row, 'td', (diff > 0 ? '+' : '') + diff + (units[i] === '%' ? ' pp' : units[i]));
+      }
+    });
+    if (after && units[1]) add(root, 'small', 'pp = percentage points');
+    const verdict = current.review
+      ? 'Review recommended'
+      : after && before.review
+        ? 'Review condition cleared'
+        : 'No review threshold triggered';
+    add(root, 'h3', verdict);
+    add(root, 'p', note);
+    add(root, 'h3', 'What to try next');
+    add(root, 'p', action);
+  }
+  add(
+    root,
+    'p',
+    'Imported evidence is unsigned. Confirm the source and repeat the original task before calling it fixed.',
+  );
   const clear = add(root, 'button', 'Clear report');
   clear.className = 'secondary';
   clear.onclick = () => {
@@ -120,7 +164,7 @@ export function wireReport() {
       const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' : 'utf-8';
       show(root, readReport(new TextDecoder(encoding, { fatal: true }).decode(bytes)));
     } catch {
-      root.textContent = 'Cannot display this report. Choose a FixProof JSON file up to 16 KiB with a successful measurement.';
+      root.textContent = 'Cannot display this report. Choose a FixProof JSON file up to 16 KiB.';
     } finally {
       input.value = '';
       input.disabled = false;

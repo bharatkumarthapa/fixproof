@@ -14,9 +14,10 @@ test('No arbitrary target, path, duplicate flags or unknown checks', () => {
 });
 test('Only external address counts survive projection', () => {
   const result = addresses(() => ({secret: [{internal:true, family:'IPv4'},
-    {internal:false, family:'IPv6', address:'secret'}]}));
+    {internal:false, family:'IPv6', address:'2001:db8::1'}]}));
   assert.deepEqual(result.evidence, { ipv4:0, ipv6:1 });
   assert.ok(!JSON.stringify(result).includes('secret'));
+  assert.doesNotMatch(JSON.stringify(result), /2001:db8/);
   assert.ok(addresses(() => ({})).attention);
 });
 test('Disk uses unprivileged availability and a strict boundary', () => {
