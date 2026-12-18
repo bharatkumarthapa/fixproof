@@ -2,6 +2,8 @@
 
 The first design kept diagnostics in the terminal. This branch adds a fixed set of diagnostic routes for a browser on the same computer. Start the server only on a trusted workstation. FixProof invokes read-only system tools directly, without a shell. It accepts no user-supplied targets and requires no administrative rights. It never schedules background checks or applies fixes. Measurements include counts, route metrics and optional probe outcomes. See [the connectivity walkthrough](connectivity.md).
 
+See the [architecture and threat model](architecture.md) for the full data flow, report lifetimes and remaining risks.
+
 ## Boundaries
 
 - Bind to IPv4 loopback. Require the exact Host, browser Origin, a same-origin custom header and an empty POST body. Reject cross-origin preflights. Never enable CORS. Deny framing and inline scripts. The server serves a fixed list of files only.

@@ -1,20 +1,68 @@
-# Decision 001 — Local evidence before integrations
+# FixProof architecture and threat model
 
-Accepted for the first implementation. Run trusted Node.js modules in a separate command-line process. The browser keeps its sample data. There is no bridge from the browser to operating system calls. Node 24 already runs the project and provides all three read APIs. This avoids adding a runtime or a privileged service. The tradeoff is that a user currently needs a terminal.
+**Deployment boundary.** Run the Node.js 24 server on a trusted, single-user workstation. It listens on `127.0.0.1:4173` and can read information from that machine. Keep it off public hosts, shared machines, tunnels and reverse proxies. A public documentation site can explain the checks using synthetic examples. It must never call a visitor's local diagnostic service.
 
-## Threat model before implementation
+## Decisions and data flow
 
-Protect local identifiers, user files and system availability. Assume a person can supply arbitrary arguments, a future guide could be malicious, and an exported report could be shared publicly. Trust the local OS, Node installation and reviewed source code. A compromised host can falsify evidence.
+**Decision 001 — Keep system checks in the terminal.** The first version collected address counts, disk capacity and Linux memory through the CLI. That interface remains available. The browser can read an exported CLI report without running its check.
 
-| Risk | Boundary and check |
-| --- | --- |
-| A guide triggers system actions | Only a terminal invocation selects a fixed check. Never evaluate a recipe, load a plug-in dynamically or accept a target. Test unknown names and extra arguments. |
-| Reports disclose private data | Reduce interface records to family counts. Emit only numeric measurements, fixed text and time. Discard native error messages. Test with synthetic identifiers and failures. |
-| Misleading green results | Distinguish unavailable evidence from low headroom. Compare the same check in one process. Never infer connectivity or causation from a snapshot. |
-| Unwanted writes or traffic | No shell, network client, telemetry, elevation or automatic fix. Output goes to the terminal. Run from a local filesystem only. A network-mounted working directory could contact a file server. |
-| Resource exhaustion | One or two sequential samples. Fixed Linux memory source. Native filesystem calls can stall on unhealthy mounts. No background polling. Use a separate bounded worker before adding remote or slow checks. |
+**[Decision 002 — Add local network diagnostics](network.md).** A browser on the same computer can now request a limited set of network operations from Node. This removes the need to export a file for every comparison. It also creates a local HTTP boundary that the original design did not have.
 
-Before accepting a new check, review data sources, consent, failure behavior, report fields, platform limitations and regression tests. An allowlist controls selection but cannot sandbox malicious code committed to the project. Review contributions as executable code. No remote targets or cloud access in this milestone.
-## Report reader
+```text
+Terminal ──► diagnostics/cli.js ──► diagnostics/engine.js ──► local OS
+    └── optional JSON file ──► guide report viewer
 
-The CLI emits fixproof/1 JSON. A user explicitly selects a local file up to 16 KiB. The browser validates numeric ranges, check identity, status and timestamp order, discards supplied prose and computes deltas. Text is inserted with textContent. The format has no signature or device identity. Files are untrusted observations. Only compare samples from the same run. The local server allowlist excludes reports and diagnostics. The UI still uses trusted HTML templates for bundled examples. External recipes require schema validation and safe rendering first.
+Browser on the workstation
+    ├── /           ──► fixed POST routes ──► server.js ──► diagnostics/network.js
+    │                                             ├── local adapter, route and resolver data
+    │                                             └── optional gateway, DNS and HTTPS checks
+    ├── /guides/    ──► sample guides and CLI report viewer
+    └── /speed/     ──► optional browser transfers directly to Cloudflare
+```
+
+The server supplies all three pages from an explicit file list. The arrows show what happens after the pages load. Opening a page does not start a diagnostic. FixProof offers manual troubleshooting steps and leaves configuration changes to the user.
+
+## What leaves the device
+
+| User action | Work performed | Exposure and limits |
+| --- | --- | --- |
+| Run a terminal check | Read address counts, the current filesystem or Linux `/proc/meminfo` | Use a local directory. A network mount can contact a file server or stall. |
+| Run checks with options off | Inspect interfaces, default routes and configured resolver count | Local browser and Node exchange a summary over loopback. No gateway or internet probe is requested. |
+| Ping the gateway or measure quality | Send one or five IPv4 echo requests to a qualifying gateway | The gateway observes traffic from this machine. Only test authorized networks. Five pings are a short sample. |
+| Include DNS | Query an IPv4 address for `example.com` | The configured resolver can observe the name. A cached response can succeed during an outage. |
+| Verify HTTPS | Resolve the name, filter the first address and send a TLS-verified HEAD request | The destination can observe the public IP and request metadata. No redirect is followed. One response establishes evidence for that transaction only. |
+| Start a speed test | Transfer a planned 10 MB plus overhead directly between the browser and Cloudflare | Cloudflare sees connection metadata. Uploads use generated bytes. Stop cancels remaining work but cannot recall sent bytes. |
+
+Optional network selections reset after each run and on navigation. Speed testing has a separate consent control. These controls express the user's choice in the interface. A local process can construct its own requests.
+
+## Threats, controls and remaining risks
+
+Protect identifiers, diagnostic evidence, network capacity, system availability and the integrity of before-and-after comparisons. Trust the local OS, Node runtime, browser and reviewed application code. Treat imported files, remote responses and contributed changes as untrusted.
+
+| Threat | Current control | Remaining risk or review trigger |
+| --- | --- | --- |
+| An unrelated website requests a local operation | The server checks Host, Origin, a custom header and an empty POST body. It rejects unknown paths and preflights. Page policies restrict connections and framing. | Local software can supply headers. A compromised browser, extension or trusted script may act as the user. Reassess authentication and isolation before adding privileges or users. |
+| A request selects a command or arbitrary target | The server maps fixed paths to flags. Route and ping collectors invoke fixed executables with argument arrays, no shell and bounded output. Gateway checks require a single IPv4 default with a private next hop on an eligible local subnet. HTTPS uses a filtered address and verifies the fixed server name. | The OS, routing data and resolver influence destinations. VPNs and policy routing can change actual paths. Address filters cannot establish ownership. |
+| Repeated requests consume resources | The server permits one diagnostic at a time with a one-second interval between starts. Collectors have deadlines. The speed page uses 15-second request and 75-second overall deadlines. | The server cooldown does not govern direct browser transfers. Multiple tabs can consume bandwidth. Browser navigation does not guarantee a started server operation stops immediately. |
+| A report discloses local identifiers or injects content | Collectors drop raw addresses, adapter names and native errors. Readers limit files to 16 KiB, validate supported fields and render evidence as text. Imported instructions are ignored. | Counts, timestamps and timings can still identify activity. Review exports before sharing. Clearing a page leaves downloaded files intact. |
+| A guide or contribution changes what executes | Bundled guides use validated fields and text slots. Guide pages disallow network connections through their page policy. CI requests read-only repository contents and tests browser behavior separately. | JavaScript modules and workflow changes are executable code. Schema checks cannot sandbox a malicious module. Review dependencies, workflows and new collectors before execution. |
+| A failed tool or forged report suggests a false diagnosis | Show unavailable evidence separately from skipped tests and missing replies. Recompute sample statistics, distinguish different test methods and show combined observations. | Reports are unsigned. A plausible file can be fabricated. Gateway identity is omitted. Repeat the original task under comparable conditions before claiming recovery. |
+
+## Evidence lifetime
+
+| Format | Reader or producer | Lifetime |
+| --- | --- | --- |
+| `fixproof/1` | CLI and guide report viewer | One sample or a before/after pair. The user chooses whether to redirect output to disk. |
+| `fixproof/network/1` | Network reports | The tab keeps up to two live readings. Clearing or reloading removes them. Leaving Reports discards imported evidence and invalidates pending file reads. |
+| `fixproof/speed/1` | Speed page export | The page retains the last two completed tests in memory. It discards incomplete runs. There is no speed-file importer. |
+
+Appearance preferences can persist in local storage. Diagnostic histories are held in page memory. Browser and OS recovery features remain outside the application's control.
+
+## Verify a change locally
+
+1. Run `node --test` from the repository root. Inspect `tests/network.test.js` for request restrictions and redaction, `tests/routes.test.js` for route selection and `tests/connectivity.test.js` for fixed destinations.
+2. Check `tests/quality.test.js` and `tests/review.test.js` for missing evidence, inconsistent reports and mixed outcomes. The speed integration test redirects requests to loopback.
+3. With the [browser test tools](../README.md#regression-checks) installed, run `node ci/browser.cjs`. It stubs diagnostics, intercepts transfers and exercises consent, navigation, delayed imports and cancellation.
+4. For each proposed operation, record the data source, privileges, outbound destinations, consent, time and size limits, failure states, retained fields and regression cases. Document any new trust boundary before enabling it.
+
+See the [gateway lesson](gateway-quality.md), [connectivity walkthrough](connectivity.md), [speed method](speed.md) and [private reporting instructions](https://github.com/bharatkumarthapa/fixproof/blob/2086785f27cead6fca4c5b43bf66294ae92d6bfc/SECURITY.md).
