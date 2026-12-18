@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Network diagnostics · FixProof</title>
+  <link rel="stylesheet" href="/network.css">
+  <script type="module" src="/view.js"></script>
+<link rel="stylesheet" href="/type-size.css"><script type="module" src="/type-size.js"></script><link rel="stylesheet" href="/footer.css"></head>
+<body>
+<a class="skip" href="#main">Skip to checks</a>
+<header><div class="wrap bar">
+  <a class="brand" href="/" aria-label="FixProof home"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9"/><path d="M10 26V10h16M10 18h7m0 5 4 4 8-10" fill="none" stroke="var(--paper)" stroke-width="3.3"/></svg>FixProof</a>
+  <nav aria-label="Workspace">
+    <a href="#main" aria-current="page" id="diagnose">Diagnostics</a>
+    <a href="#reports" id="history">Reports</a>
+    <a href="/guides/" target="_blank" rel="noopener noreferrer" aria-label="Sample guides (opens in a new tab)" title="Opens in a new tab">Sample guides ↗</a>
+  </nav>
+  <div class="tools"><span class="device"><i data-icon="screen"></i>This computer</span><details class="text-menu">
+    <summary aria-label="Text size" title="Text size">Aa</summary>
+    <text-size></text-size>
+  </details><button id="theme" aria-label="Switch theme"></button></div>
+</div></header>
+<main class="wrap" id="main">
+  <section id="workspace">
+    <div class="headline"><div><h1>Network diagnostics</h1>
+      <p>Inspect network adapters, IP addresses, routes and DNS settings on this computer.</p></div>
+      <div class="run-group"><small id="run-scope"></small><button aria-describedby="run-scope" id="run" class="primary"><i data-icon="play"></i><span>Run checks</span></button></div>
+    </div>
+    <section class="card path" aria-labelledby="path-heading">
+      <div class="line"><h2 id="path-heading">Network checks</h2><span id="stamp">No readings yet</span></div>
+      <div id="nodes"></div>
+    </section>
+    <section class="card quality" id="quality-result" aria-label="Gateway quality" hidden></section>
+    <div class="columns">
+      <section class="card evidence">
+        <div class="line"><h2>Diagnostic evidence</h2><span id="count"></span></div>
+        <div id="rows"></div>
+        <div class="bottom"><i data-icon="shield"></i>Reports omit IP addresses, adapter names and DNS server addresses.</div>
+      </section>
+      <aside>
+        <section class="card settings">
+          <h2>Check settings</h2>
+          <label><input type="checkbox" id="gateway"><span>Ping my gateway</span></label>
+          <p>One ping by default. Only test networks you manage or have permission to check.</p>
+          <label><input type="checkbox" id="quality"><span>Measure gateway quality</span></label>
+          <p>Five pings total to the local IPv4 gateway. Measure latency, missed replies and jitter in up to 12 seconds.</p>
+          <label><input type="checkbox" id="external"><span>Include a DNS lookup</span></label>
+          <p>Ask your configured resolver for the IPv4 address of <b>example.com</b>. Your resolver can see this request.</p>
+          <label><input type="checkbox" id="https"><span>Verify HTTPS connectivity</span></label>
+          <p>Includes DNS and one request for headers from <b>example.com</b>. The site can see your public IP.</p>
+          <div class="mode"><i data-icon="lock"></i><span id="scope">Local checks only</span></div>
+        </section>
+
+        <section class="advice" aria-labelledby="advice-title">
+          <h2><i data-icon="info"></i><span id="advice-title">How to verify a fix</span></h2>
+          <p id="next">Run a baseline check. After you make a change, run it again to compare the two readings.</p>
+          <a href="#reports" id="compare" hidden>Compare readings →</a>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="reports" hidden>
+    <div class="headline"><div><h1>Network reports</h1><p>The last two readings in this tab. Reloading clears them.</p></div>
+      <button id="save" class="primary"><i data-icon="download"></i>Export JSON</button></div>
+    <div class="card report" id="report"></div>
+    <div class="actions"><a href="#main">← Back to checks</a><button id="clear">Clear readings</button></div>
+    <section class="card report import">
+      <h2><label for="import">Open a saved network report</label></h2>
+      <p>Choose a FixProof network JSON file up to 16 KiB. It stays separate from live readings.</p>
+      <input type="file" id="import" accept=".json">
+      <div id="saved" role="status"></div>
+      <button id="dismiss" hidden>Close saved report</button>
+    </section>
+    <p class="legacy">Have a disk, memory or address count file? <a href="/guides/#reports" target="_blank" rel="noopener noreferrer" aria-label="Open the earlier report viewer (opens in a new tab)" title="Opens in a new tab">Open the earlier report viewer ↗</a>.</p>
+  </section>
+  <p role="status" id="status"></p>
+</main>
+<!--project-footer-->
+</body></html>
