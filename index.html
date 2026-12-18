@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>FixProof — Local network diagnostics and before-and-after reports</title>
+    <meta
+      name="description"
+      content="Troubleshoot routing, DNS, gateway response and HTTPS on your own computer. Compare two readings and verify a manual fix with FixProof."
+    />
+    <link rel="canonical" href="https://bharatkumarthapa.github.io/fixproof/" />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34" />FixProof</a>
+        <nav aria-label="Main">
+          <a href="#start">Quick start</a><a href="#guides">Guides</a><a href="#privacy">Privacy</a>
+        </nav>
+        <a class="git" href="https://github.com/bharatkumarthapa/fixproof">GitHub ↗</a>
+      </div>
+    </header>
+    <main id="content" class="wrap">
+      <section class="hero">
+        <div>
+          <div class="eyebrow"><span class="dot"></span> Development preview</div>
+          <h1>Find the fault.<br /><span>Verify the fix.</span></h1>
+          <p class="lead">
+            Check your network from your own computer. See what changed after a manual fix with two
+            side-by-side readings.
+          </p>
+          <div class="links">
+            <a class="button" href="#start">Run locally <span aria-hidden="true">↓</span></a
+            ><a href="https://github.com/bharatkumarthapa/fixproof/pull/2">Review the code ↗</a>
+          </div>
+        </div>
+        <figure>
+          <figcaption>Gateway check <span>Sample data</span></figcaption>
+          <div class="signals" aria-hidden="true">
+            <div>
+              Before <b>3/5</b>
+              <div class="strip"><i></i><i class="miss">×</i><i></i><i class="miss">×</i><i></i></div>
+            </div>
+            <div>
+              After <b>5/5</b>
+              <div class="strip"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <table aria-label="Example gateway comparison">
+            <thead>
+              <tr>
+                <th scope="col">Measurement</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Replies</th>
+                <td>3 of 5</td>
+                <td>5 of 5</td>
+              </tr>
+              <tr>
+                <th scope="row">Missed pings</th>
+                <td>40%</td>
+                <td>0%</td>
+              </tr>
+              <tr>
+                <th scope="row">Mean latency</th>
+                <td>18 ms</td>
+                <td>12 ms</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="explain">
+            All five replies arrived on the second check. Try the original task again. This short sample
+            only covers the path to your gateway.
+          </p>
+        </figure>
+      </section>
+      <section id="start" class="block">
+        <div>
+          <div class="eyebrow">Quick start</div>
+          <h2>Take a baseline</h2>
+          <p>
+            Use Git and Node.js 24 on a trusted computer. The networking changes are in
+            <a href="https://github.com/bharatkumarthapa/fixproof/pull/2">draft PR #2</a>. There is no
+            stable release yet.
+          </p>
+          <p>
+            Review the source before running it. The app needs no administrator access or runtime package
+            installation.
+          </p>
+        </div>
+        <div class="steps">
+          <h3>1. Get the preview and test it</h3>
+          <pre
+            tabindex="0"
+            aria-label="Terminal commands"
+          ><code>git clone --branch feat/network-investigations --single-branch https://github.com/bharatkumarthapa/fixproof.git fixproof-preview
+cd fixproof-preview
+node --test
+node server.js</code></pre>
+          <h3>2. Open the local app</h3>
+          <p>
+            Enter <code>http://127.0.0.1:4173/</code> in your browser on the same computer. Leave the
+            optional checks off and choose <strong>Run checks</strong>. You’ll see adapter counts,
+            address families, default routes and DNS settings.
+          </p>
+          <h3>3. Compare the evidence</h3>
+          <p>
+            After a manual change, repeat the same checks and open <strong>Reports</strong>. Export
+            before reloading. Stop the server with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
+          </p>
+        </div>
+      </section>
+      <section id="guides" class="block">
+        <div>
+          <div class="eyebrow">Field guides</div>
+          <h2>Follow the evidence</h2>
+          <p>
+            Start with the symptom. Each guide explains what the check measures and where the evidence
+            stops.
+          </p>
+        </div>
+        <div class="resources">
+          <a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/feat/network-investigations/docs/network.md"
+            >How does traffic leave my computer?<small>Default routes, metrics and VPNs</small></a
+          >
+          <a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/feat/network-investigations/docs/connectivity.md"
+            >Why won’t a site load?<small>Gateway, DNS and HTTPS checks</small></a
+          >
+          <a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/feat/network-investigations/docs/gateway-quality.md"
+            >Is my local connection unstable?<small>Latency, missed replies and jitter</small></a
+          >
+          <a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/feat/network-investigations/docs/speed.md"
+            >What does a speed test measure?<small>HTTP transfer estimates and data usage</small></a
+          >
+        </div>
+      </section>
+      <section id="privacy" class="block">
+        <div>
+          <div class="eyebrow">Privacy</div>
+          <h2>Know what leaves your device</h2>
+          <p>
+            <a
+              href="https://github.com/bharatkumarthapa/fixproof/blob/feat/network-investigations/docs/architecture.md"
+              >Read the threat model ↗</a
+            >
+          </p>
+        </div>
+        <div>
+          <h3>On this site</h3>
+          <p>
+            These examples are synthetic. This website runs no diagnostics, reads no local files and uses
+            no analytics scripts. GitHub Pages serves the static files.
+          </p>
+          <h3>In the local app</h3>
+          <p>
+            Default checks read local settings. Gateway pings, DNS lookups and HTTPS checks require
+            opt-in. Your resolver can see the query and the destination can see your public IP.
+          </p>
+          <p>
+            The separate speed test sends generated data to Cloudflare and uses about 10 MB plus
+            overhead. Cloudflare can see your public IP. Only test networks you’re authorized to check.
+          </p>
+          <p>
+            Keep the local server on your own computer. Review exported timestamps and measurements
+            before sharing. Use
+            <a href="https://github.com/bharatkumarthapa/fixproof/security/advisories/new"
+              >private reporting</a
+            >
+            for security issues.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap bar">
+        <strong>FixProof · Open source</strong>
+        <nav aria-label="Project">
+          <a href="https://github.com/bharatkumarthapa/fixproof">GitHub</a
+          ><a href="https://github.com/bharatkumarthapa/fixproof/tree/feat/network-investigations/docs"
+            >Docs</a
+          ><a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/2086785f27cead6fca4c5b43bf66294ae92d6bfc/CONTRIBUTING.md"
+            >Contribute</a
+          ><a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/2086785f27cead6fca4c5b43bf66294ae92d6bfc/SECURITY.md"
+            >Security</a
+          ><a
+            href="https://github.com/bharatkumarthapa/fixproof/blob/2086785f27cead6fca4c5b43bf66294ae92d6bfc/LICENSE"
+            >License</a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
