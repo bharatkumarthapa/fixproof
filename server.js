@@ -5,7 +5,11 @@ import { investigate } from './diagnostics/network.js';
 
 const footer = await readFile(new URL('./footer.html', import.meta.url), 'utf8');
 const files = new Map([
+  ['/speed/', 'network/speed.html'],
   ['/header.js', 'network/header.js'],
+  ['/speed.css', 'network/speed.css'],
+  ['/speed.js', 'network/speed.js'],
+  ['/speed-view.js', 'network/speed-view.js'],
   ['/footer.css', 'footer.css'],
   ['/', 'network/index.html'],
   ['/network.css', 'network/network.css'],
@@ -42,7 +46,8 @@ export function createApp(run = investigate) {
     const legacy = req.url === '/guides/';
     res.setHeader('Content-Security-Policy',
       "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; " +
-      (legacy ? "connect-src 'none'" : "connect-src 'self'"));
+      (req.url === '/speed/' ? "connect-src https://speed.cloudflare.com/__down https://speed.cloudflare.com/__up" :
+       legacy ? "connect-src 'none'" : "connect-src 'self'"));
     const reject = code => res.writeHead(code).end();
     if (req.headers.host !== host) return reject(403);
     if (req.method === 'POST' && checks.has(req.url)) {

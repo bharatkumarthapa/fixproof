@@ -10,7 +10,7 @@ test('All app entry points share a project footer with five GitHub links', async
   t.after(() => app.close());
   const base = 'http://127.0.0.1:' + app.address().port;
   const footers = [];
-  for (const path of ['/', '/guides/']) {
+  for (const path of ['/', '/guides/', '/speed/']) {
     const response = await fetch(base + path);
     assert.doesNotMatch(response.headers.get('content-security-policy'), /unsafe-inline/);
     const html = await response.text();
