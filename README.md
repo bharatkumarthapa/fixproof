@@ -26,5 +26,11 @@ Reports include timestamps and capacity or address counts. Review before sharing
 - [First lesson and exercise](docs/lesson-01.md)
 - [Architecture decision and threat model](docs/architecture.md)
 - [Roadmap and verification record](docs/roadmap.md)
+- [How to contribute](CONTRIBUTING.md)
+- [Report a security issue privately](SECURITY.md)
 
-The original handoff lives in design/ and START-HERE.md. The app lives in src/. Add a trusted check in diagnostics/, register it explicitly in engine.js and add tests under tests/. Keep external recipes out of the executable code. License selection, contribution policy and public release are pending.
+The original design lives in `design/`. The browser app lives in `src/`. To add a diagnostic, create a module in `diagnostics/`, register it in `diagnostics/engine.js` and add tests in `tests/`. Keep external recipes out of executable code.
+
+## License
+
+FixProof is licensed under the [Apache License 2.0](LICENSE).
