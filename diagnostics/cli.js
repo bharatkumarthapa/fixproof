@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline/promises';
-import { parse, sample, compare } from './engine.js';
+import { names, parse, sample, compare } from './engine.js';
 
 function display(result, write) {
   write([result.name, result.time, result.status].join(' | '));
@@ -10,7 +10,7 @@ function display(result, write) {
 
 async function run(options) {
   if (!options || (options.verify && !process.stdin.isTTY)) {
-    console.error('Usage: node diagnostics/cli.js addresses|disk|memory [--verify] [--json]');
+    console.error('Usage: node diagnostics/cli.js ' + names.join('|') + ' [--verify] [--json]');
     console.error('Verification requires an interactive terminal. Run from a local folder.');
     process.exitCode = 2;
     return;

@@ -31,16 +31,17 @@ export function eligibleGateway(ip, interfaces) {
   });
 }
 
-export async function pingGateway(ip, interfaces, run = promisify(execFile), platform = process.platform) {
+export async function pingGateway(ip, interfaces, run = promisify(execFile), platform = process.platform, signal) {
   if (!eligibleGateway(ip, interfaces)) return 'ineligible';
   const windows = platform === 'win32';
   if (!windows && platform !== 'linux') return 'unavailable';
   const args = windows ? ['-4', '-n', '1', '-w', '1500', ip] : ['-4', '-n', '-c', '1', '-W', '2', ip];
   const programs = windows ? [join(process.env.SystemRoot, 'System32', 'PING.EXE')] : ['/usr/bin/ping', '/bin/ping'];
   for (const program of programs) {
+    signal?.throwIfAborted();
     try {
       const { stdout } = await run(program, args, {
-        shell: false, windowsHide: true, timeout: 2700, maxBuffer: 16384
+        signal, shell: false, windowsHide: true, timeout: 2700, maxBuffer: 16384
       });
       // Windows can exit successfully for an ICMP destination-unreachable response.
       if (windows && !stdout.split(/\r?\n/).some(line => line.includes(ip + ':') && /\bTTL\s*=\s*\d+/i.test(line))) {
@@ -60,7 +61,8 @@ export async function pingGateway(ip, interfaces, run = promisify(execFile), pla
   return 'unavailable';
 }
 
-export function checkWeb(address, send = request, deadline = 3500) {
+export function checkWeb(address, send = request, deadline = 3500, signal) {
+  if (signal?.aborted) return Promise.resolve('failed');
   if (!isIPv4(address) || privateRanges.check(address) || special.check(address)) return Promise.resolve('blocked');
   return new Promise(resolve => {
     let req;
@@ -73,7 +75,7 @@ export function checkWeb(address, send = request, deadline = 3500) {
     try {
       // Pin the vetted address while verifying the certificate for the fixed DNS name.
       req = send({
-        hostname: address, family: 4, servername: 'example.com', port: 443,
+        signal, hostname: address, family: 4, servername: 'example.com', port: 443,
         method: 'HEAD', path: '/', headers: { Host: 'example.com' },
         agent: false, rejectUnauthorized: true, maxHeaderSize: 16384
       }, response => {

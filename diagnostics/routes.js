@@ -75,17 +75,18 @@ export function linuxRoutes(text, version, capture) {
   return result;
 }
 
-async function family(version, platform, run, capture) {
+async function family(version, platform, run, capture, signal) {
   try {
     if (platform === 'win32') {
       const program = join(process.env.SystemRoot, 'System32', 'route.exe');
-      const { stdout } = await run(program, ['print', '-' + version], limits);
+      const { stdout } = await run(program, ['print', '-' + version], { ...limits, signal });
       return windowsRoutes(stdout, version, capture);
     }
     if (platform === 'linux') {
       for (const program of ['/usr/sbin/ip', '/usr/bin/ip', '/sbin/ip', '/bin/ip']) {
         try {
-          const { stdout } = await run(program, ['-j', '-' + version, 'route', 'show', 'table', 'main'], limits);
+          signal?.throwIfAborted();
+          const { stdout } = await run(program, ['-j', '-' + version, 'route', 'show', 'table', 'main'], { ...limits, signal });
           return linuxRoutes(stdout, version, capture);
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
@@ -98,7 +99,7 @@ async function family(version, platform, run, capture) {
   return null;
 }
 
-export async function readRoutes(platform = process.platform, run = execute, capture) {
-  const [ipv4, ipv6] = await Promise.all([4, 6].map(v => family(v, platform, run, capture)));
+export async function readRoutes(platform = process.platform, run = execute, capture, signal) {
+  const [ipv4, ipv6] = await Promise.all([4, 6].map(v => family(v, platform, run, capture, signal)));
   return { ipv4, ipv6 };
 }

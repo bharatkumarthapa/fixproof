@@ -35,7 +35,7 @@ export function parseEcho(text, ip, windows) {
   return samples;
 }
 
-export async function sampleGateway(ip, interfaces, run = promisify(execFile), platform = process.platform) {
+export async function sampleGateway(ip, interfaces, run = promisify(execFile), platform = process.platform, signal) {
   if (!eligibleGateway(ip, interfaces)) return { gateway: 'ineligible' };
   const unavailable = { gateway: 'unavailable' };
   const windows = platform === 'win32';
@@ -44,10 +44,11 @@ export async function sampleGateway(ip, interfaces, run = promisify(execFile), p
     : ['-4', '-n', '-c', String(sampleCount), '-W', '2', ip];
   const programs = windows ? [join(process.env.SystemRoot, 'System32', 'PING.EXE')] : ['/usr/bin/ping','/bin/ping'];
   for (const program of programs) {
+    signal?.throwIfAborted();
     let output;
     try {
       const result = await run(program, args, {
-        shell: false, windowsHide: true, timeout: 12000, maxBuffer: 16384,
+        signal, shell: false, windowsHide: true, timeout: 12000, maxBuffer: 16384,
         env: windows ? process.env : { ...process.env, LC_ALL: 'C' }
       });
       output = result.stdout;

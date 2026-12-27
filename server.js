@@ -17,6 +17,7 @@ const files = new Map([
   ['/type-size.css', 'network/type-size.css'],
   ['/quality.js', 'network/quality.js'],
   ['/validate.js', 'network/validate.js'],
+  ['/health-report.js', 'health-report.js'],
   ['/view.js', 'network/view.js'],
   ['/findings.js', 'network/findings.js'],
   ['/guides/', 'src/index.html'],
@@ -35,7 +36,7 @@ const checks = new Map([
   ['/check/gateway-https', { gateway: true, https: true }]
 ]);
 
-export function createApp(run = investigate) {
+export function createApp(run = (options, signal) => investigate(options, {}, signal)) {
   let busy = false;
   let next = 0;
   const server = createServer(async (req, res) => {
@@ -56,12 +57,17 @@ export function createApp(run = investigate) {
       if (busy || Date.now() < next) return reject(429);
       busy = true;
       next = Date.now() + 1000;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      res.once('close', cancel);
       try {
-        const report = await run(checks.get(req.url));
+        const report = await run(checks.get(req.url), controller.signal);
+        if (res.destroyed) return;
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(report));
       } catch {
-        reject(503);
+        if (!res.destroyed) reject(503);
       } finally {
+        res.off('close', cancel);
         busy = false;
       }
       return;

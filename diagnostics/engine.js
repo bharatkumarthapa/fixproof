@@ -1,40 +1,28 @@
+import { cpuAsync } from './cpu.js';
+import { systemUptime } from './uptime.js';
+import { createAsyncEngine } from './async-runner.js';
+import { createEngine } from './runner.js';
 import { addresses } from './addresses.js';
-import { disk } from './disk.js';
-import { memory } from './memory.js';
+import { disk, diskAsync } from './disk.js';
+import { memory, memoryAsync } from './memory.js';
 
-const checks = new Map([['addresses', addresses], ['disk', disk], ['memory', memory]]);
+const count = value => Number.isSafeInteger(value) && value >= 0;
+const percent = value => Number.isFinite(value) && value >= 0 && value <= 100 && Number.isInteger(value * 10);
+const capacity = { availableMiB: count, availablePercent: percent };
 
-export function parse(args) {
-  const [name, ...flags] = args;
-  if (!checks.has(name) || new Set(flags).size !== flags.length ||
-      flags.some(flag => !['--verify', '--json'].includes(flag))) return null;
-  return { name, verify: flags.includes('--verify'), json: flags.includes('--json') };
-}
+const memoryLimit = 'Requires Linux with readable MemAvailable and MemTotal.';
 
-export function sample(name) {
-  const read = checks.get(name);
-  if (!read) throw Error('Unknown check');
-  const time = new Date().toISOString();
-  try {
-    const { attention, ...result } = read();
-    return { name, time, status: attention ? 'review' : 'observed', ...result };
-  } catch {
-    return { name, time, status: 'unavailable', evidence: null,
-      explanation: name === 'memory' ? 'Requires Linux with readable MemAvailable and MemTotal.' : 'The OS could not provide a reliable measurement.',
-      action: 'Check platform support and local access. Do not elevate privileges.' };
-  }
-}
+// Only these statically imported modules can run from the terminal.
+export const { names, parse, sample, compare } = createEngine([
+  { name: 'addresses', read: addresses, fields: { ipv4: count, ipv6: count } },
+  { name: 'disk', read: disk, fields: capacity },
+  { name: 'memory', read: memory, fields: capacity,
+    unavailable: memoryLimit }
+]);
 
-export function compare(before, after) {
-  if (before.name !== after.name || !before.evidence || !after.evidence) {
-    return { outcome: 'inconclusive', delta: null };
-  }
-  const delta = {};
-  for (const key of Object.keys(before.evidence)) {
-    delta[key] = Number((after.evidence[key] - before.evidence[key]).toFixed(1));
-  }
-  const outcome = before.status !== after.status
-    ? (after.status === 'review' ? 'review needed' : 'review condition cleared')
-    : (Object.values(delta).some(Boolean) ? 'measurements changed' : 'no measured change');
-  return { outcome, delta };
-}
+export const { runBatch } = createAsyncEngine([
+  { name: 'disk', read: diskAsync, fields: capacity },
+  { name: 'memory', read: memoryAsync, fields: capacity },
+  { name: 'cpu', read: cpuAsync, fields: { busyPercent: percent } },
+  { name: 'uptime', read: systemUptime, fields: { seconds: count } }
+]);
