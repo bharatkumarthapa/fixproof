@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Network diagnostics · FixProof</title>
+    <link rel="stylesheet" href="/network.css" />
+    <script type="module" src="/view.js"></script>
+    <link rel="stylesheet" href="/type-size.css" />
+    <script type="module" src="/type-size.js"></script>
+    <link rel="stylesheet" href="/footer.css" />
+  </head>
+  <body class="dashboard">
+    <a class="skip" href="#main">Skip to workspace</a>
+    <div class="shell">
+      <div class="rail">
+        <a class="brand" href="#main" aria-label="FixProof home"
+          ><svg viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="9" />
+            <path
+              d="M10 26V10h16M10 18h7m0 5 4 4 8-10"
+              fill="none"
+              stroke="white"
+              stroke-width="3.3"
+            /></svg
+          >FixProof</a
+        >
+        <nav aria-label="Workspace">
+          <div class="rail-title">Workspace</div>
+          <a href="#main" aria-current="page" id="diagnose"><i data-icon="signal"></i>Network</a>
+          <a
+            href="/speed/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Speed test (opens in new tab)"
+            ><i data-icon="gauge"></i>Speed test<i data-icon="outside"></i
+          ></a>
+          <a href="#reports" id="history"
+            ><i data-icon="report"></i>Reports<span id="reading-count" hidden></span
+          ></a>
+          <div class="rail-title">Resources</div>
+          <a
+            href="/guides/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Sample guides (opens in new tab)"
+            ><i data-icon="book"></i>Sample guides<i data-icon="outside"></i
+          ></a>
+          <a
+            class="docs-link"
+            href="https://github.com/bharatkumarthapa/fixproof/tree/feat/network-investigations/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Documentation (opens in new tab)"
+            ><i data-icon="layers"></i>Documentation<i data-icon="outside"></i
+          ></a>
+        </nav>
+        <div class="privacy">
+          <i data-icon="shield"></i><strong>Read-only checks</strong>
+          <p>FixProof leaves system changes to you.</p>
+        </div>
+      </div>
+      <div class="desk">
+        <header>
+          <div class="toolbar">
+            <div class="crumb">
+              Workspace <i data-icon="chevron"></i><strong id="location">Network</strong>
+            </div>
+            <div class="tools">
+              <span class="device"><i data-icon="screen"></i>This computer</span>
+              <details class="text-menu">
+                <summary aria-label="Text size" title="Text size">Aa</summary>
+                <text-size></text-size>
+              </details>
+              <button id="theme" aria-label="Switch theme"></button>
+            </div>
+          </div>
+        </header>
+        <main class="wrap" id="main">
+          <section id="workspace">
+            <div class="columns">
+              <div class="intro">
+                <small id="run-scope"></small>
+                <h1>Network diagnostics<span>.</span></h1>
+                <p>Check your connection and compare results after a fix.</p>
+                <div class="run-group">
+                  <button aria-describedby="run-scope" id="run" class="primary">
+                    <i data-icon="play"></i><span>Run checks</span>
+                  </button>
+                  <button id="edit-options" aria-controls="options" aria-expanded="false">
+                    Edit checks
+                  </button>
+                </div>
+                <p role="status" id="status"></p>
+                <section class="card settings" hidden id="options" aria-labelledby="settings-heading">
+                  <div class="line">
+                    <h2 id="settings-heading"><i data-icon="sliders"></i>Check settings</h2>
+                    <button id="reset-options" disabled>Reset</button>
+                  </div>
+                  <p class="settings-intro">
+                    Optional checks for your next run. Only test networks you have permission to check.
+                  </p>
+                  <label
+                    ><input type="checkbox" id="gateway" aria-describedby="ping-note" /><span
+                      >Ping my gateway</span
+                    ></label
+                  >
+                  <p id="ping-note">Send one ping to the local IPv4 gateway.</p>
+                  <label
+                    ><input type="checkbox" id="quality" aria-describedby="quality-note" /><span
+                      >Measure gateway quality</span
+                    ></label
+                  >
+                  <p id="quality-note">
+                    Use five pings instead of one to measure latency, missed replies and jitter.
+                  </p>
+                  <label
+                    ><input type="checkbox" id="external" aria-describedby="dns-note" /><span
+                      >Include a DNS lookup</span
+                    ></label
+                  >
+                  <p id="dns-note">Your resolver can see the lookup for <b>example.com</b>.</p>
+                  <label
+                    ><input type="checkbox" id="https" aria-describedby="https-note" /><span
+                      >Verify HTTPS connectivity</span
+                    ></label
+                  >
+                  <p id="https-note">Includes DNS. <b>example.com</b> can see your public IP.</p>
+                  <div class="mode">
+                    <i data-icon="lock"></i><span id="scope">Local checks only</span
+                    ><button id="return-run" type="button">Back to run ↑</button>
+                  </div>
+                </section>
+                <section class="advice" aria-labelledby="advice-title">
+                  <h2><i data-icon="info"></i><span id="advice-title">How to verify a fix</span></h2>
+                  <p id="next"></p>
+                  <a href="#reports" id="compare" hidden>Compare readings →</a>
+                </section>
+              </div>
+              <div class="frame">
+                <section class="card evidence">
+                  <div class="line">
+                    <h2>Network overview</h2>
+                    <span id="stamp"></span>
+                  </div>
+                  <div id="rows"></div>
+                  <div class="bottom">
+                    <i data-icon="shield"></i>Reports omit IP addresses, adapter names and DNS server
+                    addresses.
+                  </div>
+                </section>
+              </div>
+            </div>
+            <section
+              class="card quality"
+              id="quality-result"
+              aria-label="Gateway quality"
+              hidden
+            ></section>
+          </section>
+          <section id="reports" hidden>
+            <div class="headline">
+              <div>
+                <p class="report-label">01 <span></span> This tab</p>
+                <h1>Reports.</h1>
+                <p>Compare the last two network checks. Reloading clears both readings.</p>
+              </div>
+              <button id="save" class="primary"><i data-icon="download"></i>Export JSON</button>
+            </div>
+            <div class="card report" id="report"></div>
+            <div class="actions">
+              <a href="#main">← Back to checks</a><button id="clear">Clear readings</button>
+            </div>
+            <section class="report import">
+              <div>
+                <p class="report-label">02 <span></span> From a file</p>
+                <h2><label for="import">Open a saved report.</label></h2>
+              </div>
+              <div>
+                <p>
+                  Choose a network or system health report, or two health snapshots from the same
+                  computer and folder. JSON files stay in this tab. Limit 16 KiB each.
+                </p>
+                <input type="file" id="import" accept=".json" multiple />
+                <details class="health-help">
+                  <summary>How to compare system health</summary>
+                  <p>In the FixProof folder, run this command with a new filename.</p>
+                  <code>node diagnostics/health.js --verify --json &gt; health.fixproof.json</code>
+                  <p>Make your change, press Enter and open the saved file here. For a restart, run
+                    the command without <code>--verify</code> before and after. Use different filenames
+                    and select both files together.</p>
+                </details>
+              </div>
+              <div id="saved" role="region" aria-label="Saved report" aria-live="polite"></div>
+              <button id="dismiss" hidden>Close saved report</button>
+            </section>
+            <p class="legacy">
+              Have a disk, memory or address count file?
+              <a
+                href="/guides/#reports"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open the earlier report viewer (opens in a new tab)"
+                title="Opens in a new tab"
+                >Open the earlier report viewer ↗</a
+              >.
+            </p>
+          </section>
+        </main>
+        <!--project-footer-->
+      </div>
+    </div>
+  </body>
+</html>

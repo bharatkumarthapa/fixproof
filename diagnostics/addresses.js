@@ -1,13 +1,8 @@
+import { summarize } from './interfaces.js';
 import { networkInterfaces } from 'node:os';
 
 export function addresses(read = networkInterfaces) {
-  let ipv4 = 0;
-  let ipv6 = 0;
-  for (const record of Object.values(read()).flat()) {
-    if (record.internal) continue;
-    if (record.family === 'IPv4') ipv4++;
-    if (record.family === 'IPv6') ipv6++;
-  }
+  const { ipv4, ipv6 } = summarize(read());
   return {
     evidence: { ipv4, ipv6 },
     attention: !ipv4 && !ipv6,

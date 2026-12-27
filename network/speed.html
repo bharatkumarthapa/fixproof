@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Speed test · FixProof</title>
+  <link rel="stylesheet" href="/network.css">
+  <script type="module" src="/header.js"></script><link rel="stylesheet" href="/speed.css"><script type="module" src="/speed-view.js"></script>
+<link rel="stylesheet" href="/type-size.css"><script type="module" src="/type-size.js"></script><link rel="stylesheet" href="/footer.css"></head>
+<body>
+<a class="skip" href="#main">Skip to test</a>
+<header><div class="wrap bar">
+  <a class="brand" href="/" aria-label="FixProof home"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9"/><path d="M10 26V10h16M10 18h7m0 5 4 4 8-10" fill="none" stroke="var(--paper)" stroke-width="3.3"/></svg>FixProof</a>
+  <nav aria-label="Workspace">
+    <a href="/">Diagnostics</a>
+    <a href="/speed/" aria-current="page">Speed test</a>
+    <a href="/#reports" id="history">Reports</a>
+    <a href="/guides/">Sample guides</a>
+  </nav>
+  <div class="tools"><span class="device"><i data-icon="screen"></i>This computer</span><details class="text-menu">
+    <summary aria-label="Text size" title="Text size">Aa</summary>
+    <text-size></text-size>
+  </details><button id="theme" aria-label="Switch theme"></button></div>
+</div></header>
+<main id="main" class="speed-page">
+  <p id="return-status" class="wrap" role="status"></p>
+  <div class="wrap split test">
+    <section aria-labelledby="title">
+      <p class="kicker">01 <span></span> Connection</p>
+      <h1 id="title">Internet speed test.</h1>
+      <p class="lead">Estimate download and upload speeds between your browser and Cloudflare.</p>
+      <p id="notice">Each test uses <strong>10 MB</strong> plus network overhead. Cloudflare sees your public IP and connection details. Uploads use random data generated here. Your files and reports stay on this device.</p>
+      <label><input type="checkbox" id="consent" aria-describedby="notice" autocomplete="off">I agree to this transfer with Cloudflare.</label>
+      <button id="start" class="primary" disabled>Start speed test</button>
+      <button id="stop" hidden>Stop test</button>
+    </section>
+    <section class="card" aria-labelledby="measurements">
+      <div class="line"><h2 id="measurements"><i data-icon="gauge"></i>Transfer speeds</h2><span>Mbps</span></div>
+      <div class="speed-pair">
+        <section><h3><span aria-hidden="true">↓</span> Download</h3><strong id="download">—</strong>
+        <p id="download-samples">Waiting for samples</p></section>
+        <section><h3><span aria-hidden="true">↑</span> Upload</h3><strong id="upload">—</strong>
+        <p id="upload-samples">Waiting for samples</p></section>
+      </div>
+      <div class="state"><p id="phase" role="status">Ready when you are</p>
+        <progress id="progress" max="7" value="0" aria-label="Completed transfers"></progress></div>
+    </section>
+  </div>
+  <section id="results" class="wrap split" hidden>
+    <div><h2>Recent tests</h2><p>This tab keeps the last two completed tests until you reload.</p></div>
+    <div><table aria-label="Recent speed estimates"><thead><tr><th>Local time</th><th>Download</th><th>Upload</th></tr></thead><tbody id="history-body"></tbody></table>
+    <div class="actions"><button id="export">Export JSON</button><button id="clear-speed">Clear results</button></div></div>
+  </section>
+  <section class="method">
+    <div class="wrap split">
+      <div><p class="kicker">02 <span></span> Method</p><h2>How the test works.</h2></div>
+      <div><p>After a 100 kB warm-up, FixProof downloads three 2 MB samples and uploads three 1.3 MB samples. Each result is the middle speed of the three, in megabits per second (Mbps).</p>
+      <details><summary>What affects the result?</summary><p>Each timer includes the request and response. Short transfers can underestimate fast connections. Upload estimates use the requested size because the server doesn’t confirm the byte count. Pause other transfers before comparing runs.</p></details></div>
+    </div>
+  </section>
+</main>
+<!--project-footer-->
+</body></html>
