@@ -23,7 +23,14 @@ test('All app entry points share a project footer with five GitHub links', async
     assert.doesNotMatch(footer, /Local workspace|Appearance settings|<button|<input/);
     const links = [...footer.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(link => link[2]), ['GitHub','Docs','Contribute','Security','License']);
-    for (const [, href] of links) assert.match(href, /^https:\/\/github\.com\/bharatkumarthapa\/fixproof(?:\/|$)/);
+    const project = 'https://github.com/bharatkumarthapa/fixproof';
+    assert.deepEqual(links.map(link => link[1]), [
+      project,
+      project + '/tree/main/docs',
+      project + '/blob/main/CONTRIBUTING.md',
+      project + '/blob/main/SECURITY.md',
+      project + '/blob/main/LICENSE',
+    ]);
   }
   assert.equal(new Set(footers).size, 1);
   assert.equal((await fetch(base + '/footer.css')).status, 200);
