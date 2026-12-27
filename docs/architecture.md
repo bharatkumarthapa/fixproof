@@ -8,8 +8,34 @@
 
 **[Decision 002 — Add local network diagnostics](network.md).** A browser on the same computer can now request a limited set of network operations from Node. This removes the need to export a file for every comparison. It also creates a local HTTP boundary that the original design did not have.
 
+**Decision 003 — Register terminal checks in JavaScript.** The built-in list in `diagnostics/engine.js` binds each name to a synchronous collector and validators for its numeric evidence. The CLI derives its usage message from that list. The runner in `diagnostics/runner.js` never imports a path supplied by a user or report. Collectors run with the current user's permissions and must be reviewed as executable code. Keep network operations behind the separate consent controls.
+
+To add a local check, write a collector that returns `attention`, `evidence`, `explanation` and `action`. Register only non-sensitive numeric fields. Test the collector with simulated inputs and check that failures return `unavailable` without raw OS errors. The runner compares only complete, valid readings of the same check. Adding a new report type also requires explicit support in the guide viewer and a report compatibility test.
+
+**Decision 004 — Bound asynchronous local checks.** JavaScript callers can use `runBatch(['disk', 'memory'], { signal })` from `diagnostics/engine.js`. The CLI retains its synchronous interface. The terminal and networking checks use separate registries. Only reviewed collectors belong in either registry. The async runner never accepts a command, path or target from its caller.
+
+Each engine accepts one batch at a time and checks every name before starting. It runs two checks at once by default (configurable from one to eight). The five-second default timeout applies to each running check. Queue time is excluded. Results follow request order. A failed reader produces an unavailable reading and other readers continue.
+
+Pass an AbortController's signal to cancel active and queued work. Completed readings remain available. Interrupted readings have null evidence and a reason of `timeout` or `cancelled`. The runner never forwards the caller's abort message. Collectors must observe their signal and release resources. JavaScript timers cannot interrupt blocking code. A pending disk filesystem request can outlive a timeout, so its slot remains occupied until it settles. If every slot is still occupied by stopping work, the engine marks remaining checks `capacity` instead of starting more. Retry those checks later.
+
+**Decision 005 — Schedule network work in two independent jobs.** The server still maps nine fixed POST routes to explicit choices. The network adapter shares the scheduler in `diagnostics/async-runner.js` with system checks and keeps its own two slots and `fixproof/network/1` format. Each slot covers a sequence of operations. Route discovery still reads IPv4 and IPv6 in parallel inside one job.
+
+The local job reads routes before any requested gateway probe. Five samples replace a single ping. Only an explicit DNS or HTTPS choice schedules the other job. HTTPS requires a successful lookup. The usual job budget is 7.5 seconds. Route discovery plus five samples gets 14.5 seconds. These limits leave time for the existing browser deadlines. Individual operations retain their shorter timeouts.
+
+Closing the HTTP response early signals both jobs to stop and prevents later steps. Cancellation cannot recall traffic already sent. Failed follow-up checks preserve completed route and DNS evidence. Addresses stay inside the jobs. The speed test remains a separate browser operation with its own consent control.
+
+**Decision 006 — Collect system health in the terminal.** `diagnostics/health.js` requests CPU, memory, disk and uptime from the async registry. Two slots and the five-second per-check deadline apply. A one-second CPU sample runs alongside the shorter checks. The synchronous single-check memory command retains its Linux-only contract. The health command reads Windows memory through Node's OS API and Linux memory through procfs. Both paths report MiB and percent available.
+
+The CPU reader calculates the busy fraction from the differences between two sets of logical CPU counters. It rejects a changed processor count, decreasing counters and intervals with no elapsed ticks. Windows uses user, system and idle time. Linux also counts nice and IRQ time. The result is an estimate from Node's counters. It may differ from task managers or container quotas. A high sample alone does not establish a sustained problem.
+
+Only numeric evidence, timestamps and fixed guidance are included. The snapshot excludes processor models, filesystem paths, hostnames, process lists and raw OS errors. Capacity and uptime can still reveal details about a device. The terminal prints the snapshot without storing or uploading it. No new server endpoint or browser permission is needed.
+
+**Decision 007 — Compare system health from local files.** The command and Reports share `health-report.js`. The server only serves that JavaScript file. It adds no endpoint for reading the host. The viewer accepts one health snapshot, one verified pair or two separate snapshots. It validates each set of four measurements, reconstructs numeric fields and ignores imported guidance and calculated changes. Two snapshots are sorted by time and must not overlap. A paired file must already be chronological.
+
+A lower uptime or uptime shorter than the elapsed interval (allowing two seconds for rounding) suggests a possible restart. The report has no machine identifier and cannot prove a restart or that two files came from the same system. Uptime is separate from the resource change count. Missing readings stay unavailable. Navigation and dismissal discard imported data from the view.
+
 ```text
-Terminal ──► diagnostics/cli.js ──► diagnostics/engine.js ──► local OS
+Terminal ──► diagnostics/cli.js ──► diagnostics/engine.js ──► diagnostics/runner.js ──► local OS
     └── optional JSON file ──► guide report viewer
 
 Browser on the workstation
@@ -52,11 +78,17 @@ Protect identifiers, diagnostic evidence, network capacity, system availability 
 
 | Format | Reader or producer | Lifetime |
 | --- | --- | --- |
+| `fixproof/health/1` | Terminal and Reports | Four readings. Uptime is in seconds. |
+| `fixproof/health/2` | Terminal and Reports | Before and after arrays, each containing four readings. |
 | `fixproof/1` | CLI and guide report viewer | One sample or a before/after pair. The user chooses whether to redirect output to disk. |
 | `fixproof/network/1` | Network reports | The tab keeps up to two live readings. Clearing or reloading removes them. Leaving Reports discards imported evidence and invalidates pending file reads. |
 | `fixproof/speed/1` | Speed page export | The page retains the last two completed tests in memory. It discards incomplete runs. There is no speed-file importer. |
 
 Appearance preferences can persist in local storage. Diagnostic histories are held in page memory. Browser and OS recovery features remain outside the application's control.
+
+### Returning from Speed Test
+
+A normal Speed Test click opens an isolated tab with a random channel name in the URL fragment. The speed page removes the fragment and keeps the name in its tab history for reloads. A same-origin BroadcastChannel carries only the navigation request and acknowledgement. Readings, imported files and consent stay in their own tabs. The name expires when the original page unloads. Browsers may require switching tabs manually. Opening the speed page directly or using browser shortcuts opens a standalone page.
 
 ## Verify a change locally
 
@@ -65,4 +97,4 @@ Appearance preferences can persist in local storage. Diagnostic histories are he
 3. With the [browser test tools](../README.md#regression-checks) installed, run `node ci/browser.cjs`. It stubs diagnostics, intercepts transfers and exercises consent, navigation, delayed imports and cancellation.
 4. For each proposed operation, record the data source, privileges, outbound destinations, consent, time and size limits, failure states, retained fields and regression cases. Document any new trust boundary before enabling it.
 
-See the [gateway lesson](gateway-quality.md), [connectivity walkthrough](connectivity.md), [speed method](speed.md) and [private reporting instructions](https://github.com/bharatkumarthapa/fixproof/blob/2086785f27cead6fca4c5b43bf66294ae92d6bfc/SECURITY.md).
+See the [gateway lesson](gateway-quality.md), [connectivity walkthrough](connectivity.md), [speed method](speed.md) and [private reporting instructions](https://github.com/bharatkumarthapa/fixproof/blob/main/SECURITY.md).

@@ -139,7 +139,9 @@ function primaryAdvice(report) {
     ];
   if (report.https === 'ok')
     return [
-      'HTTPS verified for one site',
+      report.samples?.includes(null)
+        ? 'HTTPS worked, but some pings went unanswered'
+        : 'HTTPS verified for one site',
       'DNS, TLS and HTTP succeeded for example.com. Retry the affected app. Other services may use different paths.',
     ];
   if (report.https === 'tls')

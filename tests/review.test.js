@@ -203,3 +203,17 @@ test('Only compare matching gateway measurements', () => {
     'Changed',
   );
 });
+
+test('Successful HTTPS summaries distinguish partial, missing and complete gateway replies', () => {
+  const title = (samples) =>
+    advice({
+      ...reading,
+      dns: 'answered',
+      https: 'ok',
+      gateway: samples.every((ms) => ms === null) ? 'noReply' : 'reply',
+      samples,
+    })[0];
+  assert.match(title([14, 18, null, 22, null]), /HTTPS worked, but some pings went unanswered/);
+  assert.equal(title(Array(5).fill(null)), 'HTTPS worked without a ping reply');
+  assert.equal(title([10, 12, 14, 12, 12]), 'HTTPS verified for one site');
+});

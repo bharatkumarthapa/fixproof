@@ -100,3 +100,41 @@ el('clear-speed').onclick = () => {
   el('phase').textContent = 'Results cleared';
   el('consent').focus();
 };
+
+// Only a speed test launched from Diagnostics has a return channel.
+const returnKey = location.hash.slice(1) || history.state?.returnKey;
+if (window.BroadcastChannel && /^fixproof-[a-f0-9-]{36}$/.test(returnKey)) {
+  history.replaceState({ returnKey }, '', location.pathname);
+  const message = el('return-status');
+  let pending;
+  function finish(text) {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.channel.close();
+    pending = null;
+    message.textContent = text;
+  }
+  el('history').addEventListener('click', (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    if (pending) return;
+    const channel = new BroadcastChannel(returnKey);
+    message.textContent = 'Opening Reports in the original FixProof tab…';
+    channel.onmessage = ({ data }) => {
+      if (data === 'opened')
+        finish('Reports opened in your original FixProof tab. Switch to that tab to view them.');
+    };
+    pending = {
+      channel,
+      timer: setTimeout(() => {
+        finish('The original tab did not respond. Switch to it or ');
+        const link = document.createElement('a');
+        link.href = '/#reports';
+        link.textContent = 'open a fresh report here';
+        message.append(link, '.');
+      }, 2000),
+    };
+    channel.postMessage('reports');
+  });
+  window.addEventListener('pagehide', () => finish(''));
+}
