@@ -76,7 +76,7 @@ The network interface lives in `network/`, the guide viewer in `src/`, and brows
 - [How to contribute](CONTRIBUTING.md)
 - [Report a security issue privately](SECURITY.md)
 
-The original design lives in `design/`. The browser app lives in `src/`. To add a diagnostic, create a module in `diagnostics/`, register it in `diagnostics/engine.js` and add tests in `tests/`. Keep external recipes out of executable code.
+The original design lives in `design/`. To add a diagnostic, create a module in `diagnostics/`, register it in `diagnostics/engine.js` and add tests in `tests/`. Keep external recipes out of executable code.
 
 ## License
 
