@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findGuides } from '../src/search.js';
 import { recipes, categories } from '../src/guides.js';
+import { checkGuides } from '../src/guide-data.js';
+
+test('The app accepts all bundled guides', () => {
+  checkGuides(categories, recipes);
+});
+
+test('Guides reject undeclared fields, including commands', () => {
+  const guide = { ...recipes[0], command: 'example' };
+  assert.throws(() => checkGuides(categories, [guide]), /Unknown guide field/);
+});
+
+test('Malformed collections, incomplete categories and missing guides are rejected', () => {
+  assert.throws(() => checkGuides(categories, {}), /Invalid guide collection/);
+  assert.throws(() => checkGuides([Array(3)], recipes), /Invalid guide category/);
+  assert.throws(() => checkGuides(categories, [null]), /Invalid guide/);
+});
 
 for (const [query, category, expected] of [
   ['IP', null, ['web', 'server']],
